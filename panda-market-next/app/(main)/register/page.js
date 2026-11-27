@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import './registerpage.css';
 import Tag from '@/components/Tag';
 import axios from 'axios';
@@ -17,6 +17,9 @@ export default function RegisterPage() {
   const [price, setPrice] = useState('');
   const [tag, setTag] = useState('');
   const [tagList, setTagList] = useState([]);
+  const [imageUrl, setImageUrl] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
+  const fileInputRef = useRef(null);
 
   // 수정 모드일 때 기존 상품 데이터 불러와서 채우기
   useEffect(() => {
@@ -32,6 +35,11 @@ export default function RegisterPage() {
           setProductDesc(data.description || '');
           setPrice(data.price !== undefined ? String(data.price) : '');
           setTagList(data.tags || []);
+          if (data.images && data.images.length > 0) {
+            const firstImg = data.images[0];
+            setImageUrl(firstImg);
+            setPreviewUrl(firstImg);
+          }
         }
       } catch (error) {
         console.error('기존 상품 정보 불러오기 실패:', error);
@@ -41,6 +49,57 @@ export default function RegisterPage() {
 
     fetchProduct();
   }, [editId]);
+
+  // 이미지 클릭 시 선택 또는 리셋
+  const handleImageClick = () => {
+    if (previewUrl) {
+      setPreviewUrl('');
+      setImageUrl('');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
+
+  const handleImageChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+   
+    setPreviewUrl(URL.createObjectURL(file));
+
+   
+    const token = localStorage.getItem("accessToken");
+    if (!token) {
+      alert('로그인이 필요한 기능입니다.');
+      router.push('/login');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_BACKEND_API || 'http://localhost:3000';
+      const res = await axios.post(`${apiUrl}/upload`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+  
+      setImageUrl(res.data.imageUrl);
+    } catch (error) {
+      console.error('이미지 업로드 실패:', error);
+      alert('이미지 업로드에 실패했습니다.');
+      setPreviewUrl('');
+      setImageUrl('');
+    }
+  };
 
   // 등록 및 수정 API 연결
   const handleRegister = async () => {
@@ -53,6 +112,7 @@ export default function RegisterPage() {
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_BACKEND_API || 'https://one6-sprint-mission-be.onrender.com';
+      const imagesPayload = imageUrl ? [imageUrl] : ['https://example.com/'];
 
       if (isEditMode) {
         // 수정 API
@@ -63,6 +123,7 @@ export default function RegisterPage() {
             description: productDesc,
             price: Number(price),
             tags: tagList,
+            images: imagesPayload,
           },
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -79,7 +140,7 @@ export default function RegisterPage() {
             description: productDesc,
             price: Number(price),
             tags: tagList,
-            images: "https://example.com/"
+            images: imagesPayload,
           },
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -136,6 +197,8 @@ export default function RegisterPage() {
         </div>
 
         <div className="register-body">
+         
+
           <p className="register-subtag">상품명</p>
           <input
             type="text"
@@ -178,6 +241,24 @@ export default function RegisterPage() {
             <Tag key={index} tag={tagItem} onRemove={handleRemoveTag} />
           ))}
         </div>
+
+         <p className="register-subtag">상품 이미지</p>
+          <div className="register-image-section" onClick={handleImageClick}>
+            <input
+              type="file"
+              accept="image/*"
+              ref={fileInputRef}
+              style={{ display: 'none' }}
+              onChange={handleImageChange}
+            />
+            <div className="register-image-none">
+              <img
+                className="register-image-none"
+                src={previewUrl || '/asset/image_none.png'}
+                alt="상품 이미지"
+              />
+            </div>
+          </div>
       </div>
     </div>
   );

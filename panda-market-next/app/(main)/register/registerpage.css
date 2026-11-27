@@ -50,6 +50,28 @@
     border: 2px solid purple;
 }
 
+.register-image-section {
+    background-color: none;
+    width: 20rem;
+    height: 20rem;
+    border-radius: 1rem;
+    border: 1px solid red;
+    cursor: pointer;
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.register-image-none {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    object-fit: cover;
+}
+
 .register-subtag {
     color: var(--font-black);
     font-size: 1.8rem;
